@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { newId, getConfig, logAudit } from '../../core/db.js';
 import { decrypt, encrypt } from '../../core/crypto.js';
+import type Database from 'better-sqlite3';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const sidekickRoot = join(__dirname, '..', '..', '..');
@@ -28,6 +29,59 @@ function writeMcpConfig(projectPath: string): void {
     },
   };
   writeFileSync(join(projectPath, '.mcp.json'), JSON.stringify(config, null, 2) + '\n');
+}
+
+export interface NewProject {
+  name: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  path?: string;
+  start_commands?: { name: string; command: string; path?: string }[];
+  dev_url?: string;
+  default_environment?: string;
+  enable_terminal?: boolean;
+  enable_vscode?: boolean;
+  enable_browser?: boolean;
+  stack?: string[];
+}
+
+/**
+ * Insert a project with the configured default environments (Dev/Staging/Prod unless
+ * changed). Throws on a duplicate name (UNIQUE constraint). Shared by POST /projects
+ * and the .env file import.
+ */
+export function createProject(db: Database.Database, p: NewProject): string {
+  const id = newId();
+  db.prepare(
+    `INSERT INTO projects (id, name, description, icon, color, path, start_commands, dev_url, default_environment, enable_terminal, enable_vscode, enable_browser, stack)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    p.name,
+    p.description ?? '',
+    p.icon ?? '',
+    p.color ?? '#6366f1',
+    p.path ?? '',
+    JSON.stringify(p.start_commands ?? []),
+    p.dev_url ?? '',
+    p.default_environment ?? 'dev',
+    p.enable_terminal !== false ? 1 : 0,
+    p.enable_vscode !== false ? 1 : 0,
+    p.enable_browser === true ? 1 : 0,
+    JSON.stringify(p.stack ?? [])
+  );
+
+  const defaultEnvs: string[] = JSON.parse(
+    getConfig(db, 'default_environments') ?? '["Dev","Staging","Prod"]'
+  );
+  const insertEnv = db.prepare(
+    'INSERT INTO environments (id, project_id, name, slug, sort_order) VALUES (?, ?, ?, ?, ?)'
+  );
+  defaultEnvs.forEach((envName, i) => insertEnv.run(newId(), id, envName, envName.toLowerCase(), i));
+
+  logAudit(db, 'created', 'project', id, p.name, { path: p.path, stack: p.stack });
+  return id;
 }
 
 export async function projectRoutes(app: FastifyInstance) {
@@ -110,64 +164,17 @@ export async function projectRoutes(app: FastifyInstance) {
       stack?: string[];
     };
   }>('/projects', async (req, reply) => {
-    const {
-      name,
-      description,
-      icon,
-      color,
-      path,
-      start_commands,
-      dev_url,
-      default_environment,
-      enable_terminal,
-      enable_vscode,
-      enable_browser,
-      stack,
-    } = req.body;
+    const { path } = req.body;
 
-    const id = newId();
+    let id: string;
     try {
-      app.db
-        .prepare(
-          `INSERT INTO projects (id, name, description, icon, color, path, start_commands, dev_url, default_environment, enable_terminal, enable_vscode, enable_browser, stack)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .run(
-          id,
-          name,
-          description ?? '',
-          icon ?? '',
-          color ?? '#6366f1',
-          path ?? '',
-          JSON.stringify(start_commands ?? []),
-          dev_url ?? '',
-          default_environment ?? 'dev',
-          enable_terminal !== false ? 1 : 0,
-          enable_vscode !== false ? 1 : 0,
-          enable_browser === true ? 1 : 0,
-          JSON.stringify(stack ?? [])
-        );
+      id = createProject(app.db, req.body);
     } catch (err: any) {
       if (err.message?.includes('UNIQUE')) {
         return reply.status(409).send({ error: 'Project name already exists' });
       }
       throw err;
     }
-
-    // Create default environments
-    const defaultEnvs = JSON.parse(
-      getConfig(app.db, 'default_environments') ?? '["Dev","Staging","Prod"]'
-    );
-    for (let i = 0; i < defaultEnvs.length; i++) {
-      const envName = defaultEnvs[i];
-      app.db
-        .prepare(
-          'INSERT INTO environments (id, project_id, name, slug, sort_order) VALUES (?, ?, ?, ?, ?)'
-        )
-        .run(newId(), id, envName, envName.toLowerCase(), i);
-    }
-
-    logAudit(app.db, 'created', 'project', id, name, { path, stack });
 
     // Auto-write .mcp.json so Claude Code discovers Sidekick in this project
     if (path) writeMcpConfig(path);

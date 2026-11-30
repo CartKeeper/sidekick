@@ -2,33 +2,8 @@
 import type { FastifyInstance } from 'fastify';
 import { newId, logAudit } from '../../core/db.js';
 import { encrypt, decrypt } from '../../core/crypto.js';
-
-function detectSecretType(key: string): string {
-  const k = key.toUpperCase();
-  if (k.includes('API_KEY') || k.includes('APIKEY')) return 'api_key';
-  if (k.includes('SECRET') || k.includes('PRIVATE')) return 'secret';
-  if (k.includes('TOKEN') || k.includes('JWT')) return 'token';
-  if (k.includes('PASSWORD') || k.includes('PASSWD') || k.includes('PWD')) return 'password';
-  if (k.includes('DATABASE') || k.includes('DB_') || k.includes('_URL') || k.includes('_URI')) return 'connection';
-  return 'generic';
-}
-
-function parseDotenv(content: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const line of content.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eqIdx = trimmed.indexOf('=');
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let value = trimmed.slice(eqIdx + 1).trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    if (key) result[key] = value;
-  }
-  return result;
-}
+import { detectSecretType } from '../../core/secret-type.js';
+import { parseEnvFile } from '../../core/dotenv.js';
 
 export async function exportRoutes(app: FastifyInstance) {
   // Vault lock guard
@@ -102,7 +77,7 @@ export async function exportRoutes(app: FastifyInstance) {
     if (format === 'json') {
       entries = JSON.parse(content);
     } else {
-      entries = parseDotenv(content);
+      entries = Object.fromEntries(parseEnvFile(content).entries.map((e) => [e.key, e.value]));
     }
 
     const vaultKey = app.vault.requireKey();

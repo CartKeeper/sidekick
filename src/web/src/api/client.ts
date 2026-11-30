@@ -81,6 +81,36 @@ export interface Secret {
   updated_at: string;
 }
 
+export interface ImportPreview {
+  defaultEnvironments: string[];
+  projects: { id: string; name: string; environments: { name: string; slug: string }[] }[];
+  archivedNames: string[];
+  files: {
+    name: string;
+    format: 'dotenv' | 'json';
+    keys: string[];
+    skippedLines: number[];
+    duplicateKeys: string[];
+    /** Suggested from the file name; '' when it can't tell. */
+    project: string;
+    environment: string;
+  }[];
+}
+
+export interface ImportResult {
+  file: string;
+  projectId: string;
+  projectName: string;
+  projectCreated: boolean;
+  environmentId: string;
+  environment: string;
+  environmentCreated: boolean;
+  imported: number;
+  updated: number;
+  unchanged: number;
+  skippedLines: number[];
+}
+
 export interface SupabaseStatus {
   connected: boolean;
   projectRef: string;
@@ -233,6 +263,15 @@ export const api = {
     },
     import: (projectId: string, data: { env: string; format: string; content: string; overwrite?: boolean }) =>
       post<{ success: boolean; imported: number }>(`/projects/${projectId}/import`, data),
+  },
+  /** Import .env files into new or existing projects (no project needed first). */
+  importFiles: {
+    preview: (files: { name: string; content: string }[]) =>
+      post<ImportPreview>('/import/preview', { files }),
+    run: (
+      files: { name: string; content: string; project: string; environment: string }[],
+      overwrite: boolean,
+    ) => post<{ results: ImportResult[] }>('/import/files', { files, overwrite }),
   },
   process: {
     launch: (projectId: string, environment?: string) =>

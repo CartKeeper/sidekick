@@ -27,6 +27,10 @@ interface AppState {
   addProjectOpen: boolean;
   addSecretOpen: boolean;
   importOpen: boolean;
+  /** "Import .env files" dialog (works without an existing project). */
+  envImportOpen: boolean;
+  /** Files dropped on the window or picked elsewhere, waiting for the dialog to read them. */
+  envImportPending: File[];
   editingSecret: Secret | null;
 
   // Dock
@@ -58,6 +62,9 @@ interface AppState {
   setAddProjectOpen: (open: boolean) => void;
   setAddSecretOpen: (open: boolean) => void;
   setImportOpen: (open: boolean) => void;
+  openEnvImport: (files?: File[]) => void;
+  closeEnvImport: () => void;
+  takeEnvImportPending: () => File[];
   setEditingSecret: (secret: Secret | null) => void;
   clearError: () => void;
 
@@ -133,6 +140,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   addProjectOpen: false,
   addSecretOpen: false,
   importOpen: false,
+  envImportOpen: false,
+  envImportPending: [],
   editingSecret: null,
 
   // Dock defaults
@@ -260,6 +269,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   setAddProjectOpen: (open) => set({ addProjectOpen: open }),
   setAddSecretOpen: (open) => set({ addSecretOpen: open, editingSecret: open ? null : get().editingSecret }),
   setImportOpen: (open) => set({ importOpen: open }),
+  openEnvImport: (files = []) =>
+    set({ envImportOpen: true, envImportPending: [...get().envImportPending, ...files] }),
+  closeEnvImport: () => set({ envImportOpen: false, envImportPending: [] }),
+  takeEnvImportPending: () => {
+    const files = get().envImportPending;
+    if (files.length) set({ envImportPending: [] });
+    return files;
+  },
   setEditingSecret: (secret) => set({ editingSecret: secret, addSecretOpen: !!secret }),
   clearError: () => set({ error: null }),
 
