@@ -8,9 +8,11 @@ import { cn } from './ui';
 
 interface ProjectCardProps {
   project: Project;
+  /** Narrow sidebar (dock panel): smaller icon and names wrap to two lines. */
+  compact?: boolean;
 }
 
-export function ProjectCard({ project }: ProjectCardProps) {
+export function ProjectCard({ project, compact = false }: ProjectCardProps) {
   const { currentProjectId, selectProject, fetchProjects, duplicateProject } = useAppStore();
   const isActive = currentProjectId === project.id;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,7 +85,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
       >
         <div
           className={cn(
-            'relative flex items-center gap-3 py-3 pl-3 pr-8 rounded-lg',
+            'relative flex items-center rounded-lg',
+            compact ? 'gap-2.5 py-2.5 pl-2.5 pr-7' : 'gap-3 py-3 pl-3 pr-8',
             'border-l-[3px] transition-[background-color,border-color] duration-150',
             isActive
               ? 'border-l-accent bg-accent-muted'
@@ -96,15 +99,17 @@ export function ProjectCard({ project }: ProjectCardProps) {
             iconPath={project.icon_path}
             color={project.color}
             name={project.name}
-            size={56}
-            borderRadius={12}
+            size={compact ? 40 : 56}
+            borderRadius={compact ? 10 : 12}
           />
 
-          {/* Name + metadata — fixed three-row layout keeps every card the same height */}
+          {/* Name + metadata — fixed three-row layout keeps every card the same height
+              (compact cards let the name take two lines instead of truncating hard) */}
           <div className="flex-1 min-w-0">
             <div
               className={cn(
-                'text-[14px] text-text-primary truncate',
+                'text-[14px] text-text-primary',
+                compact ? 'line-clamp-2 break-words leading-snug' : 'truncate',
                 isActive ? 'font-semibold' : 'font-normal',
               )}
             >
@@ -116,7 +121,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </div>
 
             {/* Always-present stack-logo row (blank when no stack) → uniform card height */}
-            <div className="flex items-center gap-2 mt-2 h-[18px] overflow-hidden">
+            {/* flex-wrap + fixed height: icons that don't fit drop to a hidden second
+                line instead of being cut in half at the card edge. */}
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-4 mt-2 h-[18px] overflow-hidden"
+              title={allTags.length ? allTags.join(', ') : undefined}
+            >
               {allTags.map((tag) => (
                 <StackIcon key={tag} name={tag} size={15} />
               ))}

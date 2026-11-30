@@ -127,7 +127,9 @@ export function Layout() {
 
       {/* App body: sidebar + content */}
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        <div className="w-82 shrink-0 h-full">
+          <Sidebar />
+        </div>
 
         {/* Main content area */}
         <main className="no-drag flex-1 overflow-auto overflow-x-hidden p-6 min-w-0">

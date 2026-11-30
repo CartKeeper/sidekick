@@ -34,10 +34,21 @@ export function SecretRow({ secret }: { secret: Secret }) {
 
   return (
     <div className="group ui-card ui-card-interactive rounded-lg px-3 py-2.5">
+      {/* Line 1: the key gets the full width (badges on the right). */}
       <div className="flex items-center gap-2">
-        <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-text-primary">{secret.key}</span>
+        <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-text-primary" title={secret.key}>
+          {secret.key}
+        </span>
         <TypeBadge type={secret.type || 'generic'} />
         {secret.source === 'supabase' && <TypeBadge type="supabase" label="supabase" />}
+      </div>
+
+      {/* Line 2: value + hover actions. The actions live here, beside the short masked
+          value, so their reserved space doesn't truncate the key in narrow panels. */}
+      <div className="flex items-center gap-2 mt-1">
+        <div className={revealed ? 'flex-1 min-w-0 font-mono text-[12px] truncate text-text-secondary select-text' : 'flex-1 min-w-0 font-mono text-[12px] truncate text-text-muted select-none'}>
+          {revealed ? (secret.value ?? '(empty)') : '••••••••••••••••'}
+        </div>
 
         <div className="flex gap-0.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
           <IconButton size="sm" aria-label={revealed ? 'Hide value' : 'Reveal value'} onClick={(e) => { e.stopPropagation(); setRevealed((v) => !v); }}>
@@ -53,10 +64,6 @@ export function SecretRow({ secret }: { secret: Secret }) {
             <Trash2 size={12} />
           </IconButton>
         </div>
-      </div>
-
-      <div className={revealed ? 'mt-1 font-mono text-[12px] truncate text-text-secondary select-text' : 'mt-1 font-mono text-[12px] truncate text-text-muted select-none'}>
-        {revealed ? (secret.value ?? '(empty)') : '••••••••••••••••'}
       </div>
 
       <ConfirmDialog
