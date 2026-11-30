@@ -102,7 +102,10 @@ if (entry.includes('server/index')) {
   const port = parseInt(process.env.PORT ?? '9999', 10);
   const app = await buildApp({ logger: true });
 
-  app.listen({ port, host: '0.0.0.0' }, async (err, address) => {
+  // Loopback only. The vault answers any request once unlocked, and some routes
+  // (e.g. /process/output) rely on only this machine being able to reach them.
+  // Fastify binds both 127.0.0.1 and ::1 for 'localhost'.
+  app.listen({ port, host: 'localhost' }, async (err, address) => {
     if (err) {
       // If port is taken, check if an existing Sidekick server is already running
       if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') {
