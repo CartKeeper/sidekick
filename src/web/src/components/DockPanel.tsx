@@ -24,7 +24,7 @@ function MainPanelContent() {
     <div className="flex h-full overflow-hidden">
       {/* Compact sidebar for dock panel — narrower */}
       <div className="shrink-0 overflow-hidden h-full" style={{ width: '200px' }}>
-        <Sidebar />
+        <Sidebar compact />
       </div>
 
       {/* Content area — min-w-0 prevents flex child from overflowing */}
@@ -72,7 +72,7 @@ function ProcessPanelContent({ processId }: { processId: string }) {
     <div className="p-4 h-full flex flex-col">
       <TerminalPanel
         processId={proc.id}
-        processName={proc.name}
+        processName={proc.commandName || proc.name}
         projectId={proc.projectId}
         onStop={() => stopProject(proc.projectId)}
         onRestart={() => restartProject(proc.projectId)}

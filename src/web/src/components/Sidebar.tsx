@@ -4,14 +4,21 @@ import { ProjectCard } from './ProjectCard';
 import { AddProjectModal } from './AddProjectModal';
 import { IconButton, cn } from './ui';
 
-export function Sidebar() {
-  const { projects, stats, lock, addProjectOpen, setAddProjectOpen, fetchProjects, fetchStats, currentProjectId, selectProject, view, setView } = useAppStore();
+export function Sidebar({ compact = false }: { compact?: boolean }) {
+  const { projects, stats, lock, addProjectOpen, setAddProjectOpen, fetchProjects, fetchStats, currentProjectId, selectProject, view, setView, dockMode, setActiveTab } = useAppStore();
 
   const activeProjects = projects.filter((p) => !p.archived);
 
+  // In the window, Ports replaces the content area. In the dock, the content area beside
+  // this sidebar is too narrow for the table, so open the dock's full-width Ports tab
+  // (the same one the strip's Ports button opens).
+  const portsActive = !dockMode && view === 'ports';
+  const showPorts = () => (dockMode ? setActiveTab('ports') : setView(portsActive ? 'projects' : 'ports'));
+
   return (
     <>
-      <aside className="w-82 shrink-0 flex flex-col bg-abyss border-r border-border-default h-full overflow-hidden">
+      {/* Fills its container: Layout gives it a fixed width, the dock panel a narrower one. */}
+      <aside className="w-full flex flex-col bg-abyss border-r border-border-default h-full overflow-hidden">
         {/* App title — sits below drag region, clear of traffic lights */}
         <div className="no-drag flex items-center gap-2 px-4 py-2.5 border-b border-border-default shrink-0">
           <img src="/logo.png" alt="" className="w-7 h-7 rounded-md object-contain shrink-0" />
@@ -64,7 +71,7 @@ export function Sidebar() {
             </div>
           ) : (
             activeProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard key={project.id} project={project} compact={compact} />
             ))
           )}
         </div>
@@ -83,19 +90,19 @@ export function Sidebar() {
             </div>
           )}
 
-          {/* Actions row — card-style buttons */}
-          <div className="flex items-stretch gap-2 px-3 pb-3 pt-1">
+          {/* Actions row — card-style buttons; stack when the sidebar is too narrow */}
+          <div className="flex flex-wrap items-stretch gap-2 px-3 pb-3 pt-1">
             {/* Ports (toggle) */}
             <button
               type="button"
-              onClick={() => setView(view === 'ports' ? 'projects' : 'ports')}
+              onClick={showPorts}
               aria-label="Toggle ports view"
-              aria-pressed={view === 'ports'}
+              aria-pressed={portsActive}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 h-11 rounded-lg border text-[12px] font-semibold cursor-pointer',
+                'flex-1 flex items-center justify-center gap-2 h-11 px-2.5 rounded-lg border text-[12px] font-semibold cursor-pointer whitespace-nowrap',
                 'transition-colors duration-150',
                 'focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
-                view === 'ports'
+                portsActive
                   ? 'text-accent border-accent/40 bg-accent-muted'
                   : 'text-text-secondary border-border-default bg-surface hover:bg-surface-hover hover:text-text-primary hover:border-border-strong',
               )}
@@ -110,7 +117,7 @@ export function Sidebar() {
               onClick={lock}
               aria-label="Lock vault"
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 h-11 rounded-lg border text-[12px] font-semibold cursor-pointer',
+                'flex-1 flex items-center justify-center gap-2 h-11 px-2.5 rounded-lg border text-[12px] font-semibold cursor-pointer whitespace-nowrap',
                 'transition-colors duration-150 text-text-secondary border-border-default bg-surface',
                 'hover:text-danger hover:border-danger/40 hover:bg-danger/10',
                 'focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',

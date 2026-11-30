@@ -514,7 +514,7 @@ export function LaunchTab({ project, onUpdate }: LaunchTabProps) {
                           : 'bg-text-muted',
                       )}
                     />
-                    {proc.name || proc.id}
+                    {proc.commandName || proc.name || proc.id}
                   </button>
                 );
               })}
@@ -525,7 +525,7 @@ export function LaunchTab({ project, onUpdate }: LaunchTabProps) {
           {activeProcess && (
             <TerminalPanel
               processId={activeProcess.id}
-              processName={activeProcess.name || activeProcess.id}
+              processName={activeProcess.commandName || activeProcess.name || activeProcess.id}
               projectId={project.id}
               onStop={
                 activeProcess.status !== 'stopped' && activeProcess.status !== 'crashed'

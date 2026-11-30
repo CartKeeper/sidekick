@@ -34,7 +34,7 @@ export function ProjectDetail() {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="flex flex-col h-full min-h-0 min-w-0 max-w-full"
+      className="@container flex flex-col h-full min-h-0 min-w-0 max-w-full"
     >
       {/* Project header */}
       <div className="flex items-center gap-3 pb-4 border-b border-border-default shrink-0">
@@ -56,9 +56,10 @@ export function ProjectDetail() {
             </p>
           )}
         </div>
-        {/* Stack logos */}
+        {/* Stack logos — hidden when narrow (dock panel) so the title isn't squeezed;
+            the sidebar card still shows them. */}
         {currentProject.stack && currentProject.stack.length > 0 && (
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap max-w-50 justify-end">
+          <div className="hidden @lg:flex items-center gap-2.5 shrink-0 flex-wrap max-w-50 justify-end">
             {currentProject.stack.slice(0, 6).map((tag) => (
               <StackIcon key={tag} name={tag} size={16} />
             ))}
