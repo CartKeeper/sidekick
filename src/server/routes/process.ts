@@ -4,13 +4,13 @@ import { decrypt } from '../../core/crypto.js';
 
 export async function processRoutes(app: FastifyInstance) {
   // GET /process/output — SSE stream for real-time process output
-  // No vault guard — long-lived connection, authenticated by being on localhost
+  // No vault guard — long-lived connection. The server's loopback Host/Origin
+  // check (src/server/index.ts) keeps other machines and web pages out.
   app.get('/process/output', async (req, reply) => {
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
     });
 
     const onOutput = (data: { processId: string; data: string; stream: string }) => {
