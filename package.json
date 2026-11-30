@@ -15,9 +15,9 @@
     "mcp": "tsx src/mcp/index.ts",
     "build:web": "cd src/web && npx vite build",
     "rebuild:electron": "npx @electron/rebuild -f -m . -o better-sqlite3",
-    "build:app": "npm run build:web && npm run rebuild:electron && electron-builder --mac && plutil -remove ElectronAsarIntegrity release/mac/Sidekick.app/Contents/Info.plist && npm rebuild better-sqlite3",
+    "build:app": "npm run build:web && npm run rebuild:electron && electron-builder --mac && sh scripts/mac-app.sh finalize && npm rebuild better-sqlite3",
     "build": "npm run build:app",
-    "install:app": "npm run build && rm -rf /Applications/Sidekick.app && cp -R release/mac/Sidekick.app /Applications/Sidekick.app && xattr -cr /Applications/Sidekick.app"
+    "install:app": "npm run build && sh scripts/mac-app.sh install"
   },
   "build": {
     "appId": "com.theoddstack.sidekick",
