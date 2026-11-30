@@ -1,11 +1,11 @@
-import { Plus, Lock, RefreshCw, Network } from 'lucide-react';
+import { Plus, Lock, RefreshCw, Network, FileUp } from 'lucide-react';
 import { useAppStore } from '../stores/app';
 import { ProjectCard } from './ProjectCard';
 import { AddProjectModal } from './AddProjectModal';
 import { IconButton, cn } from './ui';
 
 export function Sidebar({ compact = false }: { compact?: boolean }) {
-  const { projects, stats, lock, addProjectOpen, setAddProjectOpen, fetchProjects, fetchStats, currentProjectId, selectProject, view, setView, dockMode, setActiveTab } = useAppStore();
+  const { projects, stats, lock, addProjectOpen, setAddProjectOpen, fetchProjects, fetchStats, currentProjectId, selectProject, view, setView, dockMode, setActiveTab, openEnvImport } = useAppStore();
 
   const activeProjects = projects.filter((p) => !p.archived);
 
@@ -45,6 +45,14 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
               <RefreshCw size={12} />
             </IconButton>
             <IconButton
+              aria-label="Import .env files"
+              title="Import .env files"
+              size="sm"
+              onClick={() => openEnvImport()}
+            >
+              <FileUp size={13} />
+            </IconButton>
+            <IconButton
               aria-label="Add project"
               size="sm"
               onClick={() => setAddProjectOpen(true)}
@@ -68,6 +76,18 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
               >
                 Create your first project →
               </button>
+              <p className="mt-2 mb-0">
+                or{' '}
+                <button
+                  type="button"
+                  onClick={() => openEnvImport()}
+                  className="text-[13px] font-semibold text-accent bg-transparent border-none cursor-pointer p-0
+                             hover:text-accent/80 transition-colors duration-150
+                             focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 rounded"
+                >
+                  import .env files
+                </button>
+              </p>
             </div>
           ) : (
             activeProjects.map((project) => (

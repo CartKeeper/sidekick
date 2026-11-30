@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { FolderOpen, Tag } from 'lucide-react';
+import { FolderOpen, Tag, FileUp } from 'lucide-react';
 import { api } from '../api/client';
 import { useAppStore } from '../stores/app';
 import { Modal, Button, Input, cn } from './ui';
@@ -22,7 +22,7 @@ interface AddProjectModalProps {
 }
 
 export function AddProjectModal({ open, onClose }: AddProjectModalProps) {
-  const { fetchProjects, selectProject } = useAppStore();
+  const { fetchProjects, selectProject, openEnvImport } = useAppStore();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -240,6 +240,19 @@ export function AddProjectModal({ open, onClose }: AddProjectModalProps) {
         </Modal.Body>
 
         <Modal.Footer>
+          {/* Skip the form: create the project straight from .env files */}
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto"
+            onClick={() => {
+              onClose();
+              openEnvImport();
+            }}
+          >
+            <FileUp size={14} />
+            Import .env files
+          </Button>
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

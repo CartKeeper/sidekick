@@ -16,6 +16,7 @@ import { migrationRoutes } from '../migration/api.js';
 import { supabaseRoutes } from './routes/supabase.js';
 import { coolifyRoutes } from './routes/coolify.js';
 import { portsRoutes } from './routes/ports.js';
+import { importFilesRoutes } from './routes/import-files.js';
 import type Database from 'better-sqlite3';
 
 declare module 'fastify' {
@@ -77,6 +78,7 @@ export async function buildApp(config: AppConfig = {}): Promise<FastifyInstance>
   await app.register(supabaseRoutes, { prefix: '/api' });
   await app.register(coolifyRoutes, { prefix: '/api' });
   await app.register(portsRoutes, { prefix: '/api' });
+  await app.register(importFilesRoutes, { prefix: '/api' });
 
   const projectRoot = resolve(import.meta.dirname ?? __dirname, '..', '..');
 

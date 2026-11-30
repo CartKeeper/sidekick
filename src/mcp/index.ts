@@ -4,6 +4,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { getDb, newId, getConfig, logAudit } from '../core/db.js';
 import { encrypt, decrypt, deriveKey, verifyPassword } from '../core/crypto.js';
+import { parseEnvFile } from '../core/dotenv.js';
+import { detectSecretType } from '../core/secret-type.js';
 import { readFromKeychain } from '../core/keychain.js';
 import { ProcessManager } from '../process/manager.js';
 
@@ -68,16 +70,6 @@ function getDecryptedSecrets(envId: string): Record<string, string> {
 }
 
 // --- Helper ---
-function detectType(key: string): string {
-  const k = key.toUpperCase();
-  if (k.includes('API_KEY') || k.includes('APIKEY')) return 'api_key';
-  if (k.includes('SECRET') || k.includes('PRIVATE')) return 'secret';
-  if (k.includes('TOKEN') || k.includes('JWT')) return 'token';
-  if (k.includes('PASSWORD') || k.includes('PASSWD') || k.includes('PWD')) return 'password';
-  if (k.includes('DATABASE') || k.includes('DB_') || k.includes('_URL') || k.includes('_URI')) return 'connection';
-  return 'generic';
-}
-
 // --- MCP Server ---
 const server = new McpServer({
   name: 'sidekick',
@@ -381,7 +373,7 @@ server.tool(
       return text(`Updated secret "${key}" in ${project.name}/${environment}.`);
     } else {
       const id = newId();
-      const detectedType = type || detectType(key);
+      const detectedType = type || detectSecretType(key);
       db().prepare('INSERT INTO secrets (id, environment_id, key, value_encrypted, iv, auth_tag, type) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(id, env.id, key, encrypted.ciphertext, encrypted.iv, encrypted.authTag, detectedType);
       logAudit(db(), 'created_via_mcp', 'secret', id, key, { project: project.name, environment });
@@ -457,20 +449,10 @@ server.tool(
     const env = findEnvironment(project.id, environment);
     if (!env) return text(`Environment "${environment}" not found.`);
 
-    // Parse .env content
-    const entries: Record<string, string> = {};
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eqIdx = trimmed.indexOf('=');
-      if (eqIdx === -1) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      let value = trimmed.slice(eqIdx + 1).trim();
-      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-        value = value.slice(1, -1);
-      }
-      if (key) entries[key] = value;
-    }
+    // Parse .env content (shared parser: multi-line and quoted values, export prefix, comments)
+    const entries: Record<string, string> = Object.fromEntries(
+      parseEnvFile(content).entries.map((e) => [e.key, e.value]),
+    );
 
     let imported = 0;
     const d = db();
@@ -486,7 +468,7 @@ server.tool(
           }
         } else {
           d.prepare('INSERT INTO secrets (id, environment_id, key, value_encrypted, iv, auth_tag, type) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .run(newId(), env.id, key, encrypted.ciphertext, encrypted.iv, encrypted.authTag, detectType(key));
+            .run(newId(), env.id, key, encrypted.ciphertext, encrypted.iv, encrypted.authTag, detectSecretType(key));
           imported++;
         }
       }

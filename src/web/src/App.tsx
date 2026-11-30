@@ -7,6 +7,7 @@ import { UnlockScreen } from './components/UnlockScreen';
 import { MigrationScreen } from './components/MigrationScreen';
 import { Layout } from './components/Layout';
 import { DockLayout } from './components/DockLayout';
+import { EnvImportModal } from './components/EnvImportModal';
 import { api } from './api/client';
 import { Button, Input, cn } from './components/ui';
 
@@ -357,6 +358,34 @@ export function App() {
     }
   }, [authLoading, needsSetup, isLocked, migrationChecked]);
 
+  // Dropping files anywhere on the window opens the .env import. Always cancel the default
+  // so Electron never navigates the window to a dropped file.
+  const canImportFiles = !authLoading && !needsSetup && !isLocked && !showMigration;
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = canImportFiles ? 'copy' : 'none';
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer!.files);
+      if (!canImportFiles || files.length === 0) return;
+      const state = useAppStore.getState();
+      // In the dock, a drop on the bare strip opens the panel so the dialog has room.
+      if (state.dockMode && !state.panelOpen) window.sidekick?.togglePanel?.();
+      state.openEnvImport(files);
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [canImportFiles]);
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-void flex items-center justify-center">
@@ -385,10 +414,11 @@ export function App() {
     );
   }
 
-  // Render based on dock mode
-  if (dockMode) {
-    return <DockLayout />;
-  }
-
-  return <Layout />;
+  // Render based on dock mode; the .env import dialog works in both.
+  return (
+    <>
+      {dockMode ? <DockLayout /> : <Layout />}
+      <EnvImportModal />
+    </>
+  );
 }
