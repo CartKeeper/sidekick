@@ -7,7 +7,9 @@ export default defineConfig({
   server: {
     port: 5199,
     proxy: {
-      '/api': 'http://localhost:9999',
+      // Keep the browser's Host (localhost:5199). The API rejects requests whose
+      // Origin doesn't match Host, and the shorthand form rewrites Host to :9999.
+      '/api': { target: 'http://localhost:9999', changeOrigin: false },
     },
   },
   build: {

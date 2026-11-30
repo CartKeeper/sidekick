@@ -1,6 +1,5 @@
 // src/server/index.ts
 import Fastify, { type FastifyInstance } from 'fastify';
-import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import { resolve, join } from 'node:path';
@@ -27,6 +26,8 @@ declare module 'fastify' {
   }
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 export interface AppConfig {
   dbPath?: string;
   port?: number;
@@ -42,7 +43,25 @@ export async function buildApp(config: AppConfig = {}): Promise<FastifyInstance>
     logger: config.logger ?? false,
   });
 
-  await app.register(cors, { origin: true });
+  // Only Sidekick's own pages may use the API. Once the vault is unlocked it
+  // answers any request, so a web page must not be able to reach it.
+  // - Host must be a loopback name. This blocks DNS rebinding, where an
+  //   attacker's domain resolves to 127.0.0.1 and becomes "same-origin".
+  // - A browser-sent Origin must match Host. This blocks other sites, including
+  //   form posts that a browser sends without a CORS preflight.
+  // Non-browser clients (the MCP server, Electron's main process) send no Origin.
+  // No CORS headers are sent, so browsers also refuse cross-origin reads.
+  app.addHook('onRequest', async (req, reply) => {
+    const host = req.headers.host ?? '';
+    if (!LOOPBACK_HOSTS.has(host.replace(/:\d+$/, ''))) {
+      return reply.status(403).send({ error: 'Forbidden host' });
+    }
+    const origin = req.headers.origin;
+    if (origin !== undefined && origin !== `http://${host}`) {
+      return reply.status(403).send({ error: 'Forbidden origin' });
+    }
+  });
+
   await app.register(multipart, { limits: { fileSize: 2 * 1024 * 1024 } }); // 2MB max
 
   app.decorate('db', db);
