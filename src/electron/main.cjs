@@ -22,7 +22,9 @@ const { spawn } = require('node:child_process');
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const isDev = process.argv.includes('--dev') || !app.isPackaged;
+// --dev loads the UI from Vite. `npm start` and the packaged app load the built
+// UI from Sidekick's own server.
+const isDev = process.argv.includes('--dev');
 const SERVER_PORT = 9999;
 const VITE_PORT = 5199;
 
@@ -169,15 +171,14 @@ async function startServer() {
   const tsxPath = path.join(appRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
   const serverPath = path.join(appRoot, 'src', 'server', 'index.ts');
 
-  serverProcess = spawn(process.execPath, [tsxPath, serverPath], {
-    cwd: appRoot,
-    env: {
-      ...process.env,
-      PORT: String(SERVER_PORT),
-      ELECTRON_RUN_AS_NODE: '1',
-    },
-    stdio: 'pipe',
-  });
+  // The packaged app ships better-sqlite3 rebuilt for Electron, so its server
+  // runs on Electron's Node. In a checkout, `npm install` builds it for the
+  // system Node, so the server must run on that one or it crashes on load.
+  const env = { ...process.env, PORT: String(SERVER_PORT) };
+  if (app.isPackaged) env.ELECTRON_RUN_AS_NODE = '1';
+  const nodeBin = app.isPackaged ? process.execPath : process.env.npm_node_execpath || 'node';
+
+  serverProcess = spawn(nodeBin, [tsxPath, serverPath], { cwd: appRoot, env, stdio: 'pipe' });
 
   serverProcess.stdout.on('data', (d) => console.log(`[server] ${d.toString().trim()}`));
   serverProcess.stderr.on('data', (d) => console.error(`[server] ${d.toString().trim()}`));
